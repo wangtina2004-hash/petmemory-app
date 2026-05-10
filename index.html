@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>PetMemory</title>
+  <meta name="theme-color" content="#070713" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icons/favicon.png" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <div id="busy">處理中...</div>
+
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">PetMemory</p>
+        <h1>PetMemory 寵物互動投影</h1>
+      </div>
+      <div class="top-actions">
+        <button id="musicBtn" class="music-btn" type="button">♪ 音樂</button>
+        <button id="helpBtn" class="circle-btn" type="button">?</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="page-home" class="page active">
+        <div class="hero">
+          <div class="hero-glow"></div>
+          <div class="hero-content">
+            <p class="tag">照片去背｜3D 小立牌｜音樂｜投影展示</p>
+            <h2>用一張寵物照片，做成可互動、可投影的 3D 立牌</h2>
+            <button class="primary go" data-page="upload" type="button">開始做我的寵物</button>
+          </div>
+        </div>
+
+        <div class="feature-grid">
+          <button class="feature go" data-page="upload" type="button">
+            <b>1. 上傳寵物照片</b><span>選擇一張清楚的寵物照片</span>
+          </button>
+          <button class="feature go" data-page="edit" type="button">
+            <b>2. 修整照片背景</b><span>使用手動工具調整去背細節</span>
+          </button>
+          <button class="feature go" data-page="interact" type="button">
+            <b>3. 套用互動效果</b><span>加入心動光波、跳躍、漂浮與休息效果</span>
+          </button>
+          <button class="feature go" data-page="project" type="button">
+            <b>4. 投影展示</b><span>黑底投影</span>
+          </button>
+        </div>
+      </section>
+
+      <section id="page-upload" class="page">
+        <div class="section-title">
+          <p class="eyebrow">Step 1</p>
+          <h2>放入寵物照片</h2>
+          <p>照片盡量選寵物完整、不要被擋住的。背景單純會比較好修，如果背景比較亂，也可以後面用手動工具慢慢修。</p>
+        </div>
+
+        <div class="panel">
+          <label class="upload-box" for="fileInput">
+            <input id="fileInput" type="file" accept="image/*" />
+            <span>＋</span>
+            <b>選一張照片</b>
+            <small>這裡只放照片就好</small>
+          </label>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <p class="mini-title">原本的照片</p>
+            <canvas id="originalPreview"></canvas>
+            <div id="originalEmpty" class="empty">還沒選照片</div>
+          </div>
+          <div class="panel checker">
+            <p class="mini-title">目前修好的樣子</p>
+            <canvas id="cutoutPreview"></canvas>
+            <div id="cutoutEmpty" class="empty">還沒處理</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>先自動去背</h3>
+          <p class="note">系統會先幫你去掉一部分背景，但不一定一次就很乾淨，等一下可以再自己修。</p>
+          <label class="range-row">
+            <span>去背強度</span>
+            <input id="threshold" type="range" min="30" max="220" value="105" />
+            <em id="thresholdValue">105</em>
+          </label>
+          <div class="btn-row">
+            <button id="autoCutBtn" class="primary" type="button">重新去背一次</button>
+            <button class="secondary go" data-page="edit" type="button">去修圖</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-edit" class="page">
+        <div class="section-title">
+          <p class="eyebrow">Step 2</p>
+          <h2>手動修背景</h2>
+          <p>背景剩很多時，先用背景取樣點一下；小地方再用橡皮擦。寵物被擦掉的地方，可以用還原筆補回來。</p>
+        </div>
+
+        <div class="edit-layout">
+          <div class="editor-wrap checker">
+            <canvas id="editorCanvas"></canvas>
+            <div id="editorEmpty" class="empty">請先上傳照片</div>
+          </div>
+
+          <aside class="panel tool-panel">
+            <h3>修圖工具</h3>
+            <button id="sampleTool" class="tool active" type="button">背景取樣：點背景清掉同色區</button>
+            <button id="eraseTool" class="tool" type="button">橡皮擦：擦掉多餘背景</button>
+            <button id="restoreTool" class="tool" type="button">還原筆：補回寵物</button>
+
+            <label class="range-row compact">
+              <span>筆刷</span>
+              <input id="brushSize" type="range" min="6" max="90" value="28" />
+              <em id="brushValue">28</em>
+            </label>
+
+            <label class="range-row compact">
+              <span>容差</span>
+              <input id="tolerance" type="range" min="15" max="140" value="58" />
+              <em id="toleranceValue">58</em>
+            </label>
+
+            <div class="btn-stack">
+              <button id="undoBtn" class="secondary" type="button">回上一步</button>
+              <button id="peekBtn" class="secondary" type="button">按住看原本照片</button>
+              <button id="generateBtn" class="primary" type="button">生成寵物立牌</button>
+            </div>
+
+            <p class="note">
+              大片背景：用背景取樣。<br>
+              小地方：用橡皮擦。<br>
+              寵物被擦掉：用還原筆。
+            </p>
+          </aside>
+        </div>
+      </section>
+
+      <section id="page-interact" class="page">
+        <div class="section-title">
+          <p class="eyebrow">Step 3</p>
+          <h2>寵物互動效果</h2>
+          <p>這裡會把修好的寵物做成小立牌，再加上一些簡單但穩定的互動效果。</p>
+        </div>
+
+        <div class="viewer-card">
+          <div id="viewer"></div>
+          <div class="viewer-hint">可以拖曳調角度，也可以用滑桿微調位置</div>
+          <button id="resetAngleBtn" class="reset-angle-btn" type="button">↺ 角度</button>
+        </div>
+
+        <div class="panel">
+          <label class="range-row">
+            <span>寵物大小</span>
+            <input id="modelSize" type="range" min="80" max="190" value="150" />
+            <em id="modelSizeValue">150</em>
+          </label>
+          <label class="range-row">
+            <span>左右位置</span>
+            <input id="modelX" type="range" min="-120" max="120" value="0" />
+            <em id="modelXValue">0</em>
+          </label>
+          <label class="range-row">
+            <span>上下位置</span>
+            <input id="modelY" type="range" min="-120" max="120" value="0" />
+            <em id="modelYValue">0</em>
+          </label>
+        </div>
+
+        <div class="action-grid">
+          <button data-action="energy" type="button">心動光波</button>
+          <button data-action="jump" type="button">跳一下</button>
+          <button data-action="shake" type="button">左右搖晃</button>
+          <button data-action="dash" type="button">靠近一下</button>
+          <button data-action="float" type="button">漂浮</button>
+          <button data-action="sleep" type="button">休息</button>
+        </div>
+
+        <div class="message">
+          <b id="statusTitle">目前還沒生成</b>
+          <p id="statusText">請先上傳照片並完成修圖，再生成寵物立牌。</p>
+        </div>
+      </section>
+
+      <section id="page-project" class="page">
+        <div class="section-title">
+          <p class="eyebrow">Step 4</p>
+          <h2>投影</h2>
+          <p>投影時會直接使用目前做好的寵物立牌，黑底畫面會比較清楚。</p>
+        </div>
+
+        <div class="panel">
+          <h3>投影設定</h3>
+          <p class="note">自動輪播會依序切換不同展示動作，適合現場投影時播放。</p>
+          <label class="range-row">
+            <span>投影大小</span>
+            <input id="projectSize" type="range" min="80" max="190" value="150" />
+            <em id="projectSizeValue">150</em>
+          </label>
+          <label class="range-row">
+            <span>左右位置</span>
+            <input id="projectX" type="range" min="-120" max="120" value="0" />
+            <em id="projectXValue">0</em>
+          </label>
+          <label class="range-row">
+            <span>上下位置</span>
+            <input id="projectY" type="range" min="-120" max="120" value="0" />
+            <em id="projectYValue">0</em>
+          </label>
+
+          <button id="autoProjectToggle" class="secondary wide auto-on" type="button">自動輪播：開</button>
+          <button id="projectBtn" class="primary wide" type="button">開始投影</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav active" data-page="home" type="button">首頁</button>
+      <button class="nav" data-page="upload" type="button">上傳</button>
+      <button class="nav" data-page="edit" type="button">修圖</button>
+      <button class="nav" data-page="interact" type="button">互動</button>
+      <button class="nav" data-page="project" type="button">投影</button>
+    </nav>
+  </div>
+
+  <div id="projectOverlay" class="project-overlay">
+    <button id="exitProject" class="exit" type="button">離開投影</button>
+    <div id="projectViewer"></div>
+  </div>
+
+  <dialog id="helpDialog">
+    <h3 id="helpTitle">使用說明</h3>
+    <p id="helpBody">這裡會依照目前頁面顯示操作提示。</p>
+    <button id="closeHelp" class="primary" type="button">了解</button>
+  </dialog>
+
+  <audio id="bgMusic" src="assets/atlasaudio-soft-509813.mp3" loop preload="auto"></audio>
+  <script src="app.js"></script>
+</body>
+</html>
